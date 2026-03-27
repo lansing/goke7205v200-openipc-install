@@ -2,12 +2,23 @@
 
 End-to-end guide for flashing and configuring OpenIPC on a GK7205V200-based IP camera (Sony imx307 sensor, 16MB NOR flash).
 
+## Tested Hardware
+
+This guide was developed and tested on an **XMEye 3MP camera** (actual sensor: Sony imx307, 2MP/1080p) purchased from AliExpress in March 2026:
+[https://www.aliexpress.us/item/3256805893903370.html](https://www.aliexpress.us/item/3256805893903370.html)
+
+Select the **3MP** variant on that listing. The sensor is marketed as 3MP but is in fact a 1080p imx307.
+
 ---
 
 ## Prerequisites
 
 ### Hardware
 - **UART adapter** connected to the camera's serial header at 115200 baud. On macOS this shows up as `/dev/tty.usbserial-XXXXXXXX`. You need this for the initial flash — there is no other way in.
+
+  **UART wiring** — on the camera's serial header, from the inside of the board towards the edge, the pins are: **RX, TX, GND**. Connect to your UART adapter accordingly (RX→TX, TX→RX, GND→GND). Connecting GND via a standoff pad rather than the header pin is easier and equally reliable.
+
+  ![UART wiring](uart-wiring.jpg)
 - **Smart switch** (e.g. TP-Link Kasa, Home Assistant-controlled) to power cycle the camera programmatically. The flash script relies on scripted power cycles.
 - **Direct ethernet connection** from your Mac to the camera. Use a USB-C ethernet adapter. Do NOT put this on your main network — the camera's factory firmware may have unknown behavior.
 - **macOS Internet Sharing** enabled on the direct ethernet interface (bridge100). This gives the camera DHCP via 192.168.2.x and routes it to the internet. Go to System Settings → Sharing → Internet Sharing → share your WiFi connection to the USB ethernet adapter.
@@ -150,7 +161,7 @@ curl http://<cam-ip>/night/off   # day mode: color, IR blocked
 
 **IRcut GPIO map:** GPIO 9 = night (filter out), GPIO 8 = day (filter in). The `irCutPin1/2` in majestic are reversed from GPIO number order.
 
-**White LED:** GPIO 4. Manual control only — do not wire into auto-switching:
+**White LED:** GPIO 4 is available if you want to wire it up. The preference here is to leave it under manual control only — do not add it to auto-switching logic. Manual control:
 ```bash
 echo "4" > /sys/class/gpio/export
 echo "out" > /sys/class/gpio/gpio4/direction
