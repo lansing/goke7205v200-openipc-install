@@ -18,6 +18,8 @@ Select the **3MP** variant on that listing. The sensor is marketed as 3MP but is
 
   **UART wiring** — on the camera's serial header, from the inside of the board towards the edge, the pins are: **RX, TX, GND**. Connect to your UART adapter accordingly (RX→TX, TX→RX, GND→GND). Connecting GND via a standoff pad rather than the header pin is easier and equally reliable.
 
+  ⚠️ **TX must be connected.** If only RX is wired (no TX from host), the port opens but you see zero bytes — boot output is silent, bootROM handshakes never register. Verify bidirectional communication before attempting flash.
+
   ![UART wiring](uart-wiring.jpg)
 - **Smart switch** (e.g. TP-Link Kasa, Home Assistant-controlled) to power cycle the camera programmatically. The flash script relies on scripted power cycles.
 - **Direct ethernet connection** from your Mac to the camera. Use a USB-C ethernet adapter. Do NOT put this on your main network — the camera's factory firmware may have unknown behavior.
@@ -83,7 +85,7 @@ This script:
 
 **Pitfall — timing:** The bootROM window is narrow. If the script misses it, it retries by power-cycling again automatically.
 
-**Pitfall — TFTP:** The Mac's IP must be `192.168.2.50` (or update `MAC_IP` in the script). Verify with `ifconfig bridge100`.
+**Pitfall — TFTP:** The Mac's IP must be `192.168.2.50` (or update `MAC_IP` in the script). Verify with `ifconfig bridge100`. If the loading progress shows `T T T T` (timeout/retry), the large rootfs transfer is failing over macOS tftpd. The `flash_openipc.py` script now sets `setenv netretry yes` automatically, which makes U-Boot retry failed TFTP blocks.
 
 **Pitfall — U-Boot:** We flash `u-boot/gk7205v200.bin` (the RAM U-Boot binary) directly to NOR. Do NOT substitute `u-boot-gk7205v200-universal.bin` — it has no UART console output and silently hangs after every cold boot.
 
@@ -180,11 +182,11 @@ This is the only real test. Power cycle via the smart switch (not `reboot`):
 HA_TOKEN=$(cat HA_API_TOKEN | tr -d '\n')
 curl -s -X POST "http://garzas.lan:8123/api/services/switch/turn_off" \
   -H "Authorization: Bearer $HA_TOKEN" -H "Content-Type: application/json" \
-  -d '{"entity_id": "switch.path_lights"}'
+  -d '{"entity_id": "switch.misc_plug_2"}'
 sleep 5
 curl -s -X POST "http://garzas.lan:8123/api/services/switch/turn_on" \
   -H "Authorization: Bearer $HA_TOKEN" -H "Content-Type: application/json" \
-  -d '{"entity_id": "switch.path_lights"}'
+  -d '{"entity_id": "switch.misc_plug_2"}'
 ```
 
 Watch UART. You must see all of these before declaring success:

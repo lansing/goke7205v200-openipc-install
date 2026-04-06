@@ -12,18 +12,20 @@
 - U-Boot has fixed MAC `00:00:23:34:45:66` → typically gets 192.168.2.15
 - SSH: `root@<camera-ip>`, password `12345` (factory) or `max` (configured)
 
+**⚠️ UART TX must be connected.** If the host's TX wire is disconnected, the port opens but you see zero bytes — boot output is silent, bootROM handshakes never register, and both scripts hang at `Waiting for bootROM handshake` with no visible error. Always verify bidirectional communication before attempting flash.
+
 ## Power Cycling
-Use the Home Assistant API. Token in `HA_API_TOKEN`, entity `switch.path_lights`.
+Use the Home Assistant API. Token in `HA_API_TOKEN`, entity `switch.misc_plug_2`.
 
 ```bash
 HA_TOKEN=$(cat HA_API_TOKEN | tr -d '\n')
 curl -s -X POST "http://garzas.lan:8123/api/services/switch/turn_off" \
   -H "Authorization: Bearer $HA_TOKEN" -H "Content-Type: application/json" \
-  -d '{"entity_id": "switch.path_lights"}'
+  -d '{"entity_id": "switch.misc_plug_2"}'
 sleep 4
 curl -s -X POST "http://garzas.lan:8123/api/services/switch/turn_on" \
   -H "Authorization: Bearer $HA_TOKEN" -H "Content-Type: application/json" \
-  -d '{"entity_id": "switch.path_lights"}'
+  -d '{"entity_id": "switch.misc_plug_2"}'
 ```
 
 ## Initial Flash
@@ -35,6 +37,8 @@ python3 flash_openipc.py      # flashes u-boot, kernel, rootfs via TFTP
 
 `flash_openipc.py` flashes `u-boot/gk7205v200.bin` (the RAM U-Boot) directly to NOR. Do NOT use `u-boot-gk7205v200-universal.bin` — it has no UART console output and silently hangs on cold boot.
 
+**⚠️ macOS tftpd + large rootfs:** The ~6.5MB rootfs transfer over the macOS built-in tftpd is unreliable. If you see `T T T T` in the TFTP loading progress bar, the transfer is timing out. Fix: set `setenv netretry yes` in U-Boot before transferring, or switch to `tftp-hpa` with 1428-byte blocks. The `flash_openipc.py` script now sets `netretry yes` automatically.
+
 ## Recovery (camera unreachable)
 ```bash
 source venv/bin/activate
@@ -42,7 +46,8 @@ python3 ram_boot.py
 ```
 Injects RAM U-Boot via bootROM UART protocol, boots OpenIPC with correct bootargs, runs diagnostics over SSH.
 
-## Critical Boot Parameters
+## Critical Boot 
+Parameters
 `mem=39M` is non-negotiable:
 ```
 Physical RAM:    0x40000000–0x43FFFFFF  (64MB)
